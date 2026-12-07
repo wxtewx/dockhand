@@ -276,9 +276,16 @@
 
 	// Version-update (semver) release-notes modal — opened from a container's Tag badge.
 	let versionModalContainer = $state<StackContainer | null>(null);
-	function openVersionModal(container: StackContainer) {
+	let versionModalStack = $state<ComposeStackInfo | null>(null);
+	function openVersionModal(container: StackContainer, stack: ComposeStackInfo) {
 		versionModalContainer = container;
+		versionModalStack = stack;
 	}
+	const versionModalComposeStack = $derived(
+		versionModalStack && getStackSource(versionModalStack.name).sourceType === 'internal' && $canAccess('stacks', 'edit')
+			? versionModalStack.name
+			: null
+	);
 	let envHasScanning = $state(false);
 	let envVulnerabilityCriteria = $state<'never' | 'any' | 'critical_high' | 'critical' | 'more_than_current'>('never');
 
@@ -1437,8 +1444,13 @@
 				showErrorDialog(m.containers_list_toast_remove_failed({ name }), errorMsg);
 				return;
 			}
-			const bits = [opts.deleteFiles ? m.stacks_list_removed_files_deleted() : m.stacks_list_removed_files_kept(), ...(opts.deleteVolumes ? [m.stacks_list_removed_volumes_deleted()] : [])];
-			toast.success(m.stacks_list_toast_removed({ name, details: bits.join(', ') }));
+			const data = await response.json().catch(() => ({}));
+			if (data?.warning) {
+				toast.warning(opts.deleteVolumes ? m.stacks_list_toast_removed_warning({ name }) : m.stacks_list_toast_removed_warning_novolumes({ name }));
+			} else {
+				const bits = [opts.deleteFiles ? m.stacks_list_removed_files_deleted() : m.stacks_list_removed_files_kept(), ...(opts.deleteVolumes ? [m.stacks_list_removed_volumes_deleted()] : [])];
+				toast.success(m.stacks_list_toast_removed({ name, details: bits.join(', ') }));
+			}
 			await fetchStacks();
 		} catch (error) {
 			console.error('Failed to remove stack:', error);
@@ -2789,7 +2801,7 @@
 											<VersionUpdateBadge
 												newerVersion={container.newerVersion}
 												variant="pill"
-												onclick={() => openVersionModal(container)}
+												onclick={() => openVersionModal(container, stack)}
 											/>
 										{/if}
 										<span class="flex-1"></span>
@@ -3321,6 +3333,9 @@
 	bind:container={versionModalContainer}
 	newerVersion={versionModalContainer?.newerVersion ?? null}
 	{envId}
+	composeStack={versionModalComposeStack}
+	canRedeploy={!!versionModalStack && !getStackSystemType(versionModalStack)}
+	onComposeUpdated={fetchStacks}
 />
 
 <BatchOperationModal
