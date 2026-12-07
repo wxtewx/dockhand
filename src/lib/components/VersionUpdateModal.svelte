@@ -11,6 +11,7 @@
 	import { replaceServiceImageTag } from '$lib/utils/compose-image-tag';
 	import { readJobResponse } from '$lib/utils/sse-fetch';
 	import type { NewerVersion } from '$lib/types';
+	import { getLabelText } from '$lib/types';
 	import { m } from '$lib/paraglide/messages.js';
 
 	// Minimal shape shared by ContainerInfo and StackContainer - all the modal needs.
@@ -229,8 +230,8 @@
 						</button>
 					</span>
 					<span class="ml-auto flex items-center gap-2">
-						<span class="rounded-full border px-2 py-0.5 text-2xs font-semibold uppercase {bumpColor}">
-							{newerVersion.bump}
+						<span class="rounded-full border px-2 py-0.5 text-2xs font-semibold {bumpColor}">
+							{getLabelText(newerVersion.bump)}
 						</span>
 						{#if versionPath.length > 1}
 							<span class="text-xs font-normal text-muted-foreground">{m.updates_versions_ahead({ count: versionPath.length })}</span>

@@ -42,13 +42,13 @@ export async function runBuildCachePrune(
 
 	const env = await getEnvironment(envId);
 	if (!env) {
-		console.error(`[Build Cache Prune] Environment ${envId} not found`);
+		console.error(`[构建缓存清理] 环境 ${envId} 未找到`);
 		return;
 	}
 
 	const settings = await getBuildCachePruneSettings(envId);
 	if (!settings) {
-		console.error(`[Build Cache Prune] No settings found for environment ${envId}`);
+		console.error(`[构建缓存清理] 未找到环境 ${envId} 的配置`);
 		return;
 	}
 
@@ -56,7 +56,7 @@ export async function runBuildCachePrune(
 		scheduleType: 'build_cache_prune',
 		scheduleId: envId,
 		environmentId: envId,
-		entityName: `Build cache prune: ${env.name}`,
+		entityName: `构建缓存清理: ${env.name}`,
 		triggeredBy,
 		status: 'running'
 	});
@@ -66,7 +66,7 @@ export async function runBuildCachePrune(
 	});
 
 	const log = async (message: string) => {
-		console.log(`[Build Cache Prune] [${env.name}] ${message}`);
+		console.log(`[构建缓存清理] [${env.name}] ${message}`);
 		await appendScheduleExecutionLog(execution.id, `[${new Date().toISOString()}] ${message}`);
 	};
 
@@ -74,7 +74,7 @@ export async function runBuildCachePrune(
 		const pruneMode = settings.pruneMode || 'dangling';
 		const all = pruneMode === 'all';
 
-		await log(`Starting build cache prune (mode: ${pruneMode}, env id ${envId})`);
+		await log(`开始构建缓存清理 (模式: ${pruneMode}, 环境 ID ${envId})`);
 
 		// A prune that fails part way may still have freed space.
 		const result = await pruneBuildCache(
@@ -85,8 +85,8 @@ export async function runBuildCachePrune(
 		const spaceReclaimed: number | undefined = result?.SpaceReclaimed;
 		const cachesDeleted = result?.CachesDeleted?.length ?? 0;
 
-		const reclaimed = spaceReclaimed === undefined ? '' : `, ${formatBytes(spaceReclaimed)} reclaimed`;
-		await log(`Prune completed: ${cachesDeleted} cache records removed${reclaimed}`);
+		const reclaimed = spaceReclaimed === undefined ? '' : `, 回收 ${formatBytes(spaceReclaimed)}`;
+		await log(`清理完成: 移除 ${cachesDeleted} 条缓存记录${reclaimed}`);
 
 		const updatedSettings: BuildCachePruneSettings = {
 			...settings,
@@ -112,14 +112,14 @@ export async function runBuildCachePrune(
 		// Notify only when something was actually reclaimed.
 		if (spaceReclaimed !== undefined && spaceReclaimed > 0) {
 			await sendEventNotification('build_cache_prune_success', {
-				title: `Build cache prune completed — ${env.name}`,
-				message: `${formatBytes(spaceReclaimed)} of build cache reclaimed (${cachesDeleted} records)`,
+				title: `构建缓存清理完成 — ${env.name}`,
+				message: `已回收 ${formatBytes(spaceReclaimed)} 构建缓存 (共 ${cachesDeleted} 条记录)`,
 				type: 'success'
 			}, envId);
 		}
 
 	} catch (error: any) {
-		await log(`Error: ${error.message}${error.statusCode ? ` (HTTP ${error.statusCode})` : ''}`);
+		await log(`错误: ${error.message}${error.statusCode ? ` (HTTP ${error.statusCode})` : ''}`);
 
 		await updateScheduleExecution(execution.id, {
 			status: 'failed',
@@ -129,8 +129,8 @@ export async function runBuildCachePrune(
 		});
 
 		await sendEventNotification('build_cache_prune_failed', {
-			title: `Build cache prune failed — ${env.name}`,
-			message: `Failed to prune build cache: ${error.message}`,
+			title: `构建缓存清理失败 — ${env.name}`,
+			message: `构建缓存清理失败: ${error.message}`,
 			type: 'error'
 		}, envId);
 	}

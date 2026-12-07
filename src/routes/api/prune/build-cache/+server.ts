@@ -28,7 +28,7 @@ export const POST: RequestHandler = async (event) => {
 
 	// Permission: build cache is an image-build artifact, gated like image prune.
 	if (auth.authEnabled && !await auth.can('images', 'remove', envIdNum)) {
-		return json({ error: 'Permission denied' }, { status: 403 });
+		return json({ error: '权限不足' }, { status: 403 });
 	}
 
 	const all = url.searchParams.get('all') === 'true';
@@ -43,19 +43,19 @@ export const POST: RequestHandler = async (event) => {
 				envIdNum
 			).finally(() => invalidateDiskUsage(envIdNum));
 
-			const space = result?.SpaceReclaimed === undefined ? 'space freed not known' : `${result.SpaceReclaimed} bytes freed`;
-			console.log(`[Prune] env ${envIdNum ?? 'local'}: manual ${all ? 'all' : 'dangling'} build cache prune removed ${result?.CachesDeleted?.length ?? 0} records, ${space}`);
+			const space = result?.SpaceReclaimed === undefined ? '回收空间未知' : `${result.SpaceReclaimed} 字节已释放`;
+			console.log(`[清理] 环境 ${envIdNum ?? '本地'}: 手动 ${all ? '全部' : '孤立'}构建缓存清理移除 ${result?.CachesDeleted?.length ?? 0} 条记录，${space}`);
 
 			await audit(event, 'prune', 'build_cache', {
 				environmentId: envIdNum,
-				description: `Pruned ${all ? 'unused' : 'dangling'} build cache`,
+				description: `清理了 ${all ? '未使用' : '孤立'}构建缓存`,
 				details: { all, until, reservedSpace, result }
 			});
 
 			send('result', { success: true, result });
 		} catch (error) {
-			console.error(`[Prune] env ${envIdNum ?? 'local'}: manual build cache prune failed:`, error);
-			send('result', { success: false, error: 'Failed to prune build cache' });
+			console.error(`[清理] 环境 ${envIdNum ?? '本地'}: 手动构建缓存清理失败:`, error);
+			send('result', { success: false, error: '构建缓存清理失败' });
 		}
 	}, event.request);
 };
